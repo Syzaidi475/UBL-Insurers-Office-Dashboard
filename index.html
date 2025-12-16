@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live MIS Project Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .circular-progress {
+            width: 80px; height: 80px; border-radius: 50%;
+            display: grid; place-items: center;
+            background: radial-gradient(closest-side, white 79%, transparent 80% 100%),
+                        conic-gradient(#3b82f6 calc(var(--pgPercentage) * 1%), #e5e7eb 0);
+        }
+        .admin-box { border: 2px dashed #cbd5e1; border-radius: 12px; }
+        input, select { outline: none; transition: 0.2s; }
+        input:focus { border-color: #3b82f6; ring: 2px #bfdbfe; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <header class="bg-white border-b sticky top-0 z-50 p-4 shadow-sm">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-black text-slate-800 tracking-tight">PROJECT MANAGEMENT <span class="text-blue-600 font-normal">MIS</span></h1>
+                <p id="mode-text" class="text-xs font-bold text-gray-500 uppercase tracking-widest">User View Mode</p>
+            </div>
+            <div class="flex gap-2 bg-gray-100 p-1 rounded-xl">
+                <button onclick="setMode('user')" id="user-btn" class="px-6 py-2 rounded-lg font-bold text-sm transition-all duration-300">USER VIEW</button>
+                <button onclick="setMode('admin')" id="admin-btn" class="px-6 py-2 rounded-lg font-bold text-sm transition-all duration-300">ADMIN CONTROL</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-2 gap-8" id="dashboard-content">
+        </main>
+
+    <script>
+        // Initial Default Data (Sirf pehli baar chalega)
+        const defaultData = [
+            {
+                dept: "IT Department", head: "Mr. Ajlal Uddin",
+                tasks: [
+                    { name: "Digital App Journey", owner: "Haider", date: "31-Dec-25", status: "Pending" },
+                    { name: "BOP", owner: "Haider", date: "28-Feb-26", status: "Pending" },
+                    { name: "Tech SLA Review", owner: "Haider", date: "19-Dec-25", status: "Pending" }
+                ]
+            },
+            {
+                dept: "Admin Department", head: "Mr. Zahid Iqbal",
+                tasks: [
+                    { name: "Cost Optimization", owner: "Waseem", date: "22-Dec-25", status: "Pending" },
+                    { name: "Vehicle Purchase", owner: "Noman", date: "15-Jan-26", status: "Pending" }
+                ]
+            },
+            {
+                dept: "Data Analysis & MIS", head: "Mr. Zafar Askari",
+                tasks: [
+                    { name: "PPP & CPR on BI Tools", owner: "Zafar", date: "28-Feb-26", status: "Pending" }
+                ]
+            },
+            {
+                dept: "Compliance Department", head: "Mr. Anas Qureshi",
+                tasks: [
+                    { name: "KYC System Integration", owner: "Saqib", date: "31-Jan-26", status: "Pending" },
+                    { name: "Car Maintain SOPs", owner: "Sami", date: "Completed", status: "Completed" }
+                ]
+            }
+        ];
+
+        let state = JSON.parse(localStorage.getItem('misData')) || defaultData;
+        let currentMode = 'user';
+
+        function saveData() {
+            localStorage.setItem('misData', JSON.stringify(state));
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('user-btn').className = mode === 'user' ? 'bg-white shadow text-blue-600 px-6 py-2 rounded-lg font-bold' : 'text-gray-500 px-6 py-2';
+            document.getElementById('admin-btn').className = mode === 'admin' ? 'bg-white shadow text-blue-600 px-6 py-2 rounded-lg font-bold' : 'text-gray-500 px-6 py-2';
+            document.getElementById('mode-text').innerText = mode === 'admin' ? "Admin Access (Live Editing)" : "User View Mode";
+            render();
+        }
+
+        function addTask(dIdx) {
+            state[dIdx].tasks.push({ name: "New Task", owner: "Employee Name", date: "TBD", status: "Pending" });
+            saveData();
+            render();
+        }
+
+        function updateTask(dIdx, tIdx, field, val) {
+            state[dIdx].tasks[tIdx][field] = val;
+            saveData();
+            render();
+        }
+
+        function deleteTask(dIdx, tIdx) {
+            if(confirm('Delete this task?')) {
+                state[dIdx].tasks.splice(tIdx, 1);
+                saveData();
+                render();
+            }
+        }
+
+        function render() {
+            const container = document.getElementById('dashboard-content');
+            container.innerHTML = '';
+
+            state.forEach((dept, dIdx) => {
+                const total = dept.tasks.length;
+                const done = dept.tasks.filter(t => t.status === 'Completed').length;
+                const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+
+                let taskList = '';
+                dept.tasks.forEach((task, tIdx) => {
+                    taskList += `
+                    <tr class="border-b border-gray-100 last:border-0">
+                        <td class="py-3 px-2">
+                            ${currentMode === 'admin' ? `<input class="w-full text-sm border-none bg-blue-50 p-1 rounded" onchange="updateTask(${dIdx}, ${tIdx}, 'name', this.value)" value="${task.name}">` : `<p class="text-sm font-semibold text-gray-700">${task.name}</p>`}
+                        </td>
+                        <td class="py-3 px-2 text-xs">
+                            ${currentMode === 'admin' ? `<input class="w-full border-none bg-gray-50 p-1 rounded" onchange="updateTask(${dIdx}, ${tIdx}, 'owner', this.value)" value="${task.owner}">` : task.owner}
+                        </td>
+                        <td class="py-3 px-2 text-xs">
+                            ${currentMode === 'admin' ? `<input class="w-full border-none bg-gray-50 p-1 rounded" onchange="updateTask(${dIdx}, ${tIdx}, 'date', this.value)" value="${task.date}">` : task.date}
+                        </td>
+                        <td class="py-3 px-2">
+                            <div class="flex items-center gap-2">
+                                ${currentMode === 'admin' ? `
+                                    <select onchange="updateTask(${dIdx}, ${tIdx}, 'status', this.value)" class="text-[10px] p-1 border rounded bg-white">
+                                        <option value="Pending" ${task.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                                        <option value="Completed" ${task.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                                    </select>
+                                    <button onclick="deleteTask(${dIdx}, ${tIdx})" class="text-red-400 hover:text-red-600">×</button>
+                                ` : `<span class="px-2 py-1 rounded-full text-[10px] font-bold ${task.status === 'Completed' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}">${task.status}</span>`}
+                            </div>
+                        </td>
+                    </tr>`;
+                });
+
+                container.innerHTML += `
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col">
+                    <div class="flex justify-between items-start mb-6">
+                        <div>
+                            <h2 class="text-xl font-black text-gray-800">${dept.dept}</h2>
+                            <p class="text-xs text-gray-400 font-bold uppercase tracking-tighter">H.O.D: ${dept.head}</p>
+                        </div>
+                        <div class="circular-progress shadow-inner" style="--pgPercentage: ${percent}">
+                            <span class="text-sm font-black text-gray-700">${percent}%</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3 mb-6">
+                        <div class="bg-gray-50 p-3 rounded-xl text-center border border-gray-100">
+                            <span class="block text-xl font-black text-slate-800">${total}</span>
+                            <span class="text-[10px] text-gray-400 font-bold">TOTAL</span>
+                        </div>
+                        <div class="bg-green-50 p-3 rounded-xl text-center border border-green-100">
+                            <span class="block text-xl font-black text-green-600">${done}</span>
+                            <span class="text-[10px] text-green-400 font-bold">DONE</span>
+                        </div>
+                        <div class="bg-orange-50 p-3 rounded-xl text-center border border-orange-100">
+                            <span class="block text-xl font-black text-orange-600">${total-done}</span>
+                            <span class="text-[10px] text-orange-400 font-bold">PENDING</span>
+                        </div>
+                    </div>
+
+                    <table class="w-full mb-4">
+                        <thead class="bg-gray-50 text-[10px] text-gray-400 font-bold uppercase tracking-widest text-left">
+                            <tr><th class="p-2">Project</th><th class="p-2">Owner</th><th class="p-2">Deadline</th><th class="p-2">Status</th></tr>
+                        </thead>
+                        <tbody>${taskList}</tbody>
+                    </table>
+
+                    ${currentMode === 'admin' ? `
+                    <button onclick="addTask(${dIdx})" class="mt-auto w-full py-3 bg-blue-600 text-white rounded-xl font-bold text-sm hover:bg-blue-700 transition shadow-lg shadow-blue-100">
+                        + Add Project to ${dept.dept}
+                    </button>
+                    ` : ''}
+                </div>`;
+            });
+        }
+
+        setMode('user');
+    </script>
+</body>
+</html>
